@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calculadora 3D · Jungle Monkey Studio</title>
-<link rel="icon" href="STICKER_PEDIDOS.png">
+<link rel="icon" href="imagenes/STICKER_PEDIDOS.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -76,7 +76,7 @@ button:focus-visible{outline:3px solid var(--k);outline-offset:3px}
 </head>
 <body>
 <div class="wrap">
-  <div class="hero"><img src="BANNER_FB.png" alt="Jungle Monkey Studio · Custom 3D printing · Tu idea, capa por capa"></div>
+  <div class="hero"><img src="imagenes/BANNER_FB.png" alt="Jungle Monkey Studio · Custom 3D printing · Tu idea, capa por capa"></div>
   <div class="grid">
     <main id="form"></main>
     <aside class="side">
@@ -199,7 +199,7 @@ function calc(){
 function doc(){
   const f=$('cliente').value,d=new Date().toLocaleDateString('es-EC',{day:'2-digit',month:'long',year:'numeric'});
   const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-  $('doc').innerHTML=`<div class="hd"><img src="STICKER_PEDIDOS.png" alt="Logo Jungle Monkey Studio"><div><h3>Cotización</h3><div class="meta">Folio ${esc($('folio').value)} · ${d}${f?`<br>Para: ${esc(f)}`:''}</div></div></div>
+  $('doc').innerHTML=`<div class="hd"><img src="imagenes/STICKER_PEDIDOS.png" alt="Logo Jungle Monkey Studio"><div><h3>Cotización</h3><div class="meta">Folio ${esc($('folio').value)} · ${d}${f?`<br>Para: ${esc(f)}`:''}</div></div></div>
   <table><tr><td>Pieza</td><td>${esc(Q.nombre)}</td></tr><tr><td>Cantidad</td><td>${Q.q}</td></tr>${Q.cols?`<tr><td>Colores</td><td>${esc(Q.cols)}</td></tr>`:''}
   <tr><td>Tiempo de impresión${Q.q>1?' (total)':''}</td><td>${T(Q.hr*Q.q)}</td></tr>
   ${Q.q>1?`<tr><td>Precio por pieza</td><td>${$$(Q.unit)}</td></tr>`:''}
