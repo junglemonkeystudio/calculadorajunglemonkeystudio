@@ -84,7 +84,7 @@ button:focus-visible{outline:3px solid var(--k);outline-offset:3px}
     <aside class="side">
       <div class="card" id="res">
         <h2>Resultado</h2>
-        <div class="price"><small>Precio final al cliente</small><b id="pTotal">$0.00</b><small id="pUnit"></small></div>
+        <div class="price"><small>Precio final al cliente</small><b id="pTotal">$0.00</b><small id="pUnit"></small><small id="pInfo" style="font-size:.72rem;margin-top:6px;opacity:.85"></small></div>
         <div id="rows"></div>
         <div class="btns noprint"><button id="newq" class="alt">Nueva cotización</button><button id="rst" class="alt">Reset total</button></div>
       </div>
@@ -170,9 +170,9 @@ function calc(){
   $('ivab').textContent='Display IVA: '+(ivaOn?'SÍ (se cobra '+n('iva')+'%)':'NO');$('ivab').setAttribute('aria-pressed',ivaOn);
   const q=Math.max(1,Math.round(n('qty'))),hr=n('h')+n('min')/60;
   const mu=$('m2').checked;$('colors').style.display=mu?'block':'none';['peso','kg'].forEach(k=>$(k).closest('.f').style.display=mu?'none':'');
-  let mat=0,cols='';
+  let mat=0,cols='',gt=n('peso');
   if(mu){const rs=[...document.querySelectorAll('.crow')].map(r=>({n:r.querySelector('.cn').value.trim(),g:Math.max(0,parseFloat(r.querySelector('.cg').value)||0),p:Math.max(0,parseFloat(r.querySelector('.cp').value)||0)}));
-   mat=rs.reduce((a,c)=>a+c.g*c.p/1000,0)*(1+n('desp')/100)*q;cols=rs.map(c=>c.n).filter(Boolean).join(', ');
+   mat=rs.reduce((a,c)=>a+c.g*c.p/1000,0)*(1+n('desp')/100)*q;cols=rs.map(c=>c.n).filter(Boolean).join(', ');gt=rs.reduce((a,c)=>a+c.g,0);
    $('ctot').textContent='Total por pieza: '+rs.reduce((a,c)=>a+c.g,0)+' g en '+rs.length+' colores';}
   else mat=n('peso')*(1+n('desp')/100)/1000*n('kg')*q;
   const ene=n('watts')/1000*hr*n('kwh')*q;
@@ -189,6 +189,7 @@ function calc(){
   Q={q,hr,cols,total,precio,iva,unit:total/q,nombre:$('nombre').value||'Pieza 3D',costo,gan:gan-dsc+ajuste};
   $('pTotal').textContent=$$(total);
   $('pUnit').textContent=q>1?`${$$(Q.unit)} por pieza · ${q} piezas`:'1 pieza';
+  $('pInfo').textContent='Cálculo con: '+q+' pza × '+T(hr)+' · '+(+gt.toFixed(1))+' g'+(mu?' (multicolor)':'')+' · tarifa $'+n('tarifa')+'/h · prep '+n('prep')+' min · post '+n('post')+' min · ganancia '+n('gan')+'% · IVA '+(ivaOn?'sí':'no')+(n('dis')?' · diseño '+n('dis')+' h':'')+(n('desc')?' · desc. '+n('desc')+'%':'');
   const L=[['Material',mat],['Energía',ene],['Depreciación de la impresora',dep],['Mantenimiento',mnt],['Mano de obra',mo],['Extras',ext],['Reserva por fallos',fail]];
   const mx=Math.max(...L.map(r=>r[1]),.01);
   $('rows').innerHTML=(ajuste>0?`<div class="row tot"><span>⚠️ Se aplicó el cobro mínimo</span><span>tu cálculo: ${$$(pCalc)}</span></div>`:'')+L.map(([a,b])=>`<div class="row"><span>${a}</span><span>${$$(b)}</span><i style="width:${b/mx*100}%"></i></div>`).join('')+
@@ -285,7 +286,8 @@ function applyParts(){
   const bs=[...new Set(parts.map(q=>q.base))];
   $('nombre').value=parts.length===1?parts[0].name:(bs.length===1&&bs[0]?bs[0]:parts.length+' partes');
   if(keys.length>1){$('m2').checked=true;ckeys=keys;colors=keys.map(k=>{const c=map[k],o=old[k];return{n:o?o.n:(cn(c.color)||'Color')+(c.type&&c.type!=='PLA'?' '+c.type:''),g:+c.g.toFixed(2),p:o?o.p:n('kg')}});drawC()}
-  else{$('m1').checked=true;ckeys=[];if(gt)$('peso').value=+gt.toFixed(2)}
+  else{$('m1').checked=true;ckeys=[]}
+  if(gt)$('peso').value=+gt.toFixed(2);
   $('upst').textContent='✔ '+parts.length+(parts.length>1?' partes':' parte')+' · '+T(sec/3600)+' · '+gt.toFixed(1)+' g en '+keys.length+(keys.length>1?' colores':' color')+'. Revisa el precio de cada rollo.';
   calc();
 }
