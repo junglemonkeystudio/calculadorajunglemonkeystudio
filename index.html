@@ -52,6 +52,7 @@ button:focus-visible{outline:3px solid var(--k);outline-offset:3px}
 .crow button{padding:12px 14px}
 .f.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opt{cursor:pointer;position:relative}.opt input{position:absolute;opacity:0;width:0;height:0}.opt span{display:block;text-align:center;padding:12px;border:3px solid var(--k);border-radius:12px;font-weight:800;background:var(--w);box-shadow:3px 3px 0 var(--k)}.opt input:checked+span{background:var(--g)}.opt input:focus-visible+span{outline:3px solid var(--k);outline-offset:3px}
 .drop{display:block;position:relative;border:3px dashed var(--k);border-radius:14px;padding:22px 14px;text-align:center;font-weight:800;background:var(--mint);cursor:pointer}.drop input{position:absolute;opacity:0;width:0;height:0}.drop.on,.drop:hover{background:var(--g)}.drop:focus-within{outline:3px solid var(--k);outline-offset:3px}#upst{display:block;margin-top:10px;font-weight:800}
+.part{display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid var(--k);border-radius:10px;padding:6px 10px;margin-top:8px;font-weight:700;font-size:.88rem;background:var(--w)}.part button{padding:4px 10px}
 .chk{display:flex;align-items:center;gap:9px;font-weight:800}
 .chk input{width:22px;height:22px;accent-color:var(--g)}
 /* cotización */
@@ -148,7 +149,7 @@ const ids=[],DEF={},PIECE=['nombre','qty','peso','h','min','dis','mkt','desc'];l
 try{saved=JSON.parse(localStorage.getItem('jms3')||'{}')}catch(e){}
 let ivaOn=false;try{ivaOn=localStorage.getItem('jmsiva')==='1'}catch(e){}
 const form=$('form');
-form.innerHTML=`<section class="card" id="up"><h2>Subir archivo del slicer</h2><div style="padding:16px 18px"><label class="drop" id="drop"><input type="file" id="file" accept=".3mf,.gcode"><span>Toca aquí o arrastra tu archivo .3mf o .gcode</span></label><span class="hint">Bambu Studio, OrcaSlicer o PrusaSlicer, ya laminado. Se llenan solos el nombre, el tiempo y los gramos (con sus colores). El archivo no sale de tu computadora.</span><span id="upst" role="status"></span></div></section>`;
+form.innerHTML=`<section class="card" id="up"><h2>Subir archivos del slicer</h2><div style="padding:16px 18px"><label class="drop" id="drop"><input type="file" id="file" accept=".3mf,.gcode" multiple><span>Toca aquí o arrastra uno o varios archivos .3mf / .gcode</span></label><span class="hint">Bambu Studio, OrcaSlicer o PrusaSlicer, ya laminado. Puedes subir todas las partes juntas o ir agregándolas una por una: se suman los tiempos y los gramos de cada color. Los archivos no salen de tu computadora.</span><div id="plist"></div><span id="upst" role="status"></span></div></section>`;
 S.forEach((s,i)=>{
   const c=document.createElement('section');c.className='card';
   let h=`<h2>${i+1}. ${s.t}</h2><div class="in">${i===1?`<div class="f full seg" role="radiogroup" aria-label="Tipo de filamento"><label class="opt"><input type="radio" name="modo" id="m1" checked><span>Un solo color</span></label><label class="opt"><input type="radio" name="modo" id="m2"><span>Varios filamentos</span></label></div>`:''}`;
@@ -230,8 +231,8 @@ let colors=[{n:'Negro',g:30,p:18},{n:'Verde',g:20,p:18}];
 const at=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 function readC(){colors=[...document.querySelectorAll('.crow')].map(r=>({n:r.querySelector('.cn').value,g:parseFloat(r.querySelector('.cg').value)||0,p:parseFloat(r.querySelector('.cp').value)||0}))}
 function drawC(){$('clist').innerHTML=colors.map((c,i)=>`<div class="crow"><div class="box"><input class="cn" placeholder="Color" aria-label="Color" value="${at(c.n)}"></div><div class="box"><input class="cg" type="number" step="any" min="0" aria-label="Gramos" value="${c.g}"><span class="u">g</span></div><div class="box"><input class="cp" type="number" step="any" min="0" aria-label="Precio por kg" value="${c.p}"><span class="u">$/kg</span></div><button type="button" class="alt x" data-i="${i}" aria-label="Quitar color">✕</button></div>`).join('')}
-$('addc').onclick=()=>{readC();colors.push({n:'',g:10,p:n('kg')});drawC();calc()};
-$('clist').onclick=e=>{const b=e.target.closest('.x');if(b&&colors.length>1){readC();colors.splice(+b.dataset.i,1);drawC();calc()}};
+$('addc').onclick=()=>{ckeys.push('');readC();colors.push({n:'',g:10,p:n('kg')});drawC();calc()};
+$('clist').onclick=e=>{const b=e.target.closest('.x');if(b&&colors.length>1){ckeys.splice(+b.dataset.i,1);readC();colors.splice(+b.dataset.i,1);drawC();calc()}};
 drawC();
 const NC=[['Negro',0,0,0],['Blanco',255,255,255],['Gris',128,128,128],['Rojo',230,30,30],['Naranja',255,140,0],['Amarillo',255,220,0],['Verde',0,170,60],['Azul',0,0,255],['Celeste',100,190,255],['Morado',130,50,200],['Rosa',255,120,180],['Café',120,70,30]];
 const cn=h=>{const m=(h||'').match(/#?([0-9a-f]{6})/i);if(!m)return'';const v=[0,2,4].map(i=>parseInt(m[1].substr(i,2),16));let b=NC[0],bd=1e9;NC.forEach(c=>{const d=(c[1]-v[0])**2+(c[2]-v[1])**2+(c[3]-v[2])**2;if(d<bd){bd=d;b=c}});return b[0]};
@@ -271,22 +272,42 @@ async function fromGcode(f){
   if(m=t.match(/;\s*filament_colou?r\s*=\s*([^\r\n]+)/i))cols=m[1].split(';');
   return{sec,name:'',fil:g.map((x,i)=>({g:x,color:(cols[i]||'').replace(/"/g,''),type:''})).filter(q=>q.g>0)};
 }
-async function loadFile(f){
-  let d=null;try{d=/\.3mf$/i.test(f.name)?await from3mf(f):await fromGcode(f)}catch(e){}
-  if(!d||(!d.sec&&!d.fil.length)){$('upst').textContent='No encontré tiempo ni peso. Guarda el archivo ya laminado (en Bambu Studio: Exportar placa laminada).';return}
-  const mn=Math.round(d.sec/60);$('h').value=Math.floor(mn/60);$('min').value=mn%60;
-  $('nombre').value=d.name||f.name.replace(/\.(gcode\.)?(3mf|gcode)$/i,'');
-  const gt=d.fil.reduce((a,c)=>a+c.g,0);
-  if(d.fil.length>1){$('m2').checked=true;colors=d.fil.map(c=>({n:(cn(c.color)||'Color')+(c.type&&c.type!=='PLA'?' '+c.type:''),g:+c.g.toFixed(2),p:n('kg')}));drawC()}
-  else{$('m1').checked=true;if(gt)$('peso').value=+gt.toFixed(2)}
-  $('upst').textContent='✔ '+$('nombre').value+' · '+T(d.sec/3600)+' · '+gt.toFixed(2)+' g'+(d.fil.length>1?' en '+d.fil.length+' colores':'')+'. Revisa el precio del rollo.';
+let parts=[],ckeys=[];
+const cleanN=f=>f.replace(/\.(gcode\.)?(3mf|gcode)$/i,'').replace(/_?gcode$/i,'').replace(/_?plate_?\d+/i,'').replace(/_+$/,'');
+function applyParts(){
+  $('plist').innerHTML=parts.map((q,i)=>`<div class="part"><span>${at(q.name)} · ${T(q.sec/3600)} · ${q.fil.reduce((a,c)=>a+c.g,0).toFixed(1)} g</span><button type="button" class="alt" data-i="${i}" aria-label="Quitar esta parte">✕</button></div>`).join('');
+  if(!parts.length){$('upst').textContent='';return}
+  const old={};if(ckeys.length&&$('m2').checked){readC();ckeys.forEach((k,i)=>{if(k&&colors[i])old[k]={n:colors[i].n,p:colors[i].p}})}
+  const map={};let sec=0;
+  parts.forEach(q=>{sec+=q.sec;q.fil.forEach(c=>{const k=(c.color||'').slice(0,7).toUpperCase()+'|'+(c.type||'');map[k]=map[k]||{g:0,color:c.color,type:c.type};map[k].g+=c.g})});
+  const keys=Object.keys(map).sort((a,b)=>map[b].g-map[a].g),gt=keys.reduce((a,k)=>a+map[k].g,0),mn=Math.round(sec/60);
+  $('h').value=Math.floor(mn/60);$('min').value=mn%60;
+  const bs=[...new Set(parts.map(q=>q.base))];
+  $('nombre').value=parts.length===1?parts[0].name:(bs.length===1&&bs[0]?bs[0]:parts.length+' partes');
+  if(keys.length>1){$('m2').checked=true;ckeys=keys;colors=keys.map(k=>{const c=map[k],o=old[k];return{n:o?o.n:(cn(c.color)||'Color')+(c.type&&c.type!=='PLA'?' '+c.type:''),g:+c.g.toFixed(2),p:o?o.p:n('kg')}});drawC()}
+  else{$('m1').checked=true;ckeys=[];if(gt)$('peso').value=+gt.toFixed(2)}
+  $('upst').textContent='✔ '+parts.length+(parts.length>1?' partes':' parte')+' · '+T(sec/3600)+' · '+gt.toFixed(1)+' g en '+keys.length+(keys.length>1?' colores':' color')+'. Revisa el precio de cada rollo.';
   calc();
 }
-$('file').onchange=e=>{const f=e.target.files[0];if(f)loadFile(f);e.target.value=''};
-['dragover','dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.toggle('on',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0])}));
+async function loadFiles(fs){
+  const bad=[];let dup=0;
+  for(const f of fs){
+    const k=f.name+f.size;if(parts.some(q=>q.k===k)){dup++;continue}
+    let d=null;try{d=/\.3mf$/i.test(f.name)?await from3mf(f):await fromGcode(f)}catch(e){}
+    if(!d||(!d.sec&&!d.fil.length)){bad.push(f.name);continue}
+    const sh=f.name.replace(/\.(gcode\.)?(3mf|gcode)$/i,'').replace(/_?gcode$/i,'');
+    parts.push({k,base:cleanN(f.name),name:(d.name&&!/^assembly$/i.test(d.name)?d.name:sh)||f.name,sec:d.sec,fil:d.fil});
+  }
+  applyParts();
+  const msg=[];if(bad.length)msg.push('No pude leer '+bad.join(', ')+' (guárdalos ya laminados, con "Exportar placa laminada")');if(dup)msg.push(dup+' archivo(s) repetido(s) omitido(s)');
+  if(msg.length)$('upst').textContent=(parts.length?$('upst').textContent+' ':'')+msg.join('. ')+'.';
+}
+$('plist').onclick=e=>{const b=e.target.closest('button');if(b){parts.splice(+b.dataset.i,1);applyParts()}};
+$('file').onchange=e=>{const a=[...e.target.files];e.target.value='';if(a.length)loadFiles(a)};
+['dragover','dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.toggle('on',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files.length)loadFiles([...e.dataTransfer.files])}));
 function setD(k){k.forEach(x=>$(x).value=DEF[x]);$('m1').checked=true;colors=[{n:'Negro',g:30,p:18},{n:'Verde',g:20,p:18}];drawC()}
-$('newq').onclick=()=>{$('upst').textContent='';setD(PIECE);$('cliente').value='';$('notas').value='';nf();calc();toast('Cotización nueva')};
-$('rst').onclick=()=>{$('upst').textContent='';if(!confirm('¿Volver todo a los valores de ejemplo? Se borran tus costos guardados.'))return;ivaOn=false;try{localStorage.removeItem('jms3');localStorage.removeItem('jmsiva')}catch(e){}setD(ids);$('cliente').value='';$('notas').value='';$('valid').value=7;nf();calc();toast('Calculadora reiniciada')};
+$('newq').onclick=()=>{parts=[];ckeys=[];applyParts();setD(PIECE);$('cliente').value='';$('notas').value='';nf();calc();toast('Cotización nueva')};
+$('rst').onclick=()=>{parts=[];ckeys=[];applyParts();if(!confirm('¿Volver todo a los valores de ejemplo? Se borran tus costos guardados.'))return;ivaOn=false;try{localStorage.removeItem('jms3');localStorage.removeItem('jmsiva')}catch(e){}setD(ids);$('cliente').value='';$('notas').value='';$('valid').value=7;nf();calc();toast('Calculadora reiniciada')};
 const nf=()=>{$('folio').value='JM-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-001'};nf();
 document.addEventListener('input',calc);document.addEventListener('change',calc);
 calc();
